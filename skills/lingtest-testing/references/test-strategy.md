@@ -39,6 +39,31 @@ OpenAPI. A schema can establish structural expectations but usually cannot estab
 semantics such as ownership, ordering, billing, or lifecycle rules. Link such assertions to a
 separate requirement or label them as assumptions for review.
 
+## Assert that generated content is not the fallback
+
+When a feature is produced by an LLM (story text, suggested choices, summaries, tags), the status
+code will be `200` even when the model failed: implementations commonly catch the error and return
+a hardcoded fallback list or template string. A green smoke suite therefore proves nothing.
+
+Check for degradation directly:
+
+- **Fallback detection.** Capture the hardcoded fallback (read it from the implementation or from a
+  failure run) and assert the response is not exactly that. This is the single highest-value check
+  for LLM features.
+- **Partial fallback.** Implementations often top up a short model result with template items
+  ("keep exploring", "wait and see"). Assert that at most one item is a template, not that none is,
+  and report how many were.
+- **Count and uniqueness.** The advertised number of items is a contract; assert it, and assert items
+  are distinct after normalizing punctuation and whitespace.
+- **Context binding.** At least one item should reuse a proper noun or distinctive term from the
+  current input/scene. Extract 2-4 character CJK n-grams (or capitalized words) from the input and
+  require a hit; report the terms when it fails so a human can judge.
+- **Tolerate model variance.** Do not assert exact wording, exact length up to the prompt's target,
+  or temperature-sensitive phrasing. Assert properties that a regression would break.
+- **Run the probe on the real path.** A generator reachable only via a real LLM call costs money;
+  one call per run is cheap insurance, and it is the only way to see the fallback path in production
+  configuration.
+
 ## Review generated tests
 
 Before execution, inspect every case for:
